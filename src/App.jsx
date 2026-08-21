@@ -62,6 +62,10 @@ export default function App() {
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduleReason, setRescheduleReason] = useState("");
 
+  const [editingId, setEditingId] = useState(null);
+  const [editForm, setEditForm] = useState(emptyForm);
+  const [editError, setEditError] = useState("");
+
   useEffect(() => {
     let channel;
     (async () => {
@@ -133,7 +137,52 @@ export default function App() {
     refetch();
   };
 
+  const openEdit = (task) => {
+    setRescheduleOpenId(null);
+    setEditingId(task.id);
+    setEditError("");
+    setEditForm({
+      title: task.title || "",
+      description: task.description || "",
+      priority: task.priority || "media",
+      origin: task.origin || "otro",
+      dueDate: task.due_date || "",
+      assignedBy: task.assigned_by || "",
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditForm(emptyForm);
+    setEditError("");
+  };
+
+  const saveEdit = async () => {
+    if (!editForm.title.trim()) {
+      setEditError("El título no puede quedar vacío.");
+      return;
+    }
+    const { error: updateErr } = await supabase
+      .from("tasks")
+      .update({
+        title: editForm.title.trim(),
+        description: editForm.description.trim(),
+        priority: editForm.priority,
+        origin: editForm.origin,
+        due_date: editForm.dueDate || null,
+        assigned_by: editForm.assignedBy.trim(),
+      })
+      .eq("id", editingId);
+    if (updateErr) {
+      setEditError("No se pudo guardar el cambio.");
+      return;
+    }
+    cancelEdit();
+    refetch();
+  };
+
   const openReschedule = (task) => {
+    setEditingId(null);
     setRescheduleOpenId(task.id);
     setRescheduleDate(task.due_date || addDays(null, 1));
     setRescheduleReason("");
@@ -486,38 +535,102 @@ export default function App() {
           const OriginIcon = og.icon;
           const overdue = isOverdue(t);
           const isReschedulingThis = rescheduleOpenId === t.id;
+          const isEditingThis = editingId === t.id;
           return (
             <div key={t.id} className={`bg-white shadow-sm rounded-xl p-3.5 ${t.status === "completada" ? "opacity-60" : ""}`}>
+              {isEditingThis ? (
+                <div className="space-y-2.5">
+                  <div>
+                    <input
+                      value={editForm.title}
+                      onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                      className="w-full border border-brand-dark/20 rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-main"
+                    />
+                    {editError && <p className="text-xs text-red-500 mt-1">{editError}</p>}
+                  </div>
+                  <textarea
+                    value={editForm.description}
+                    onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                    rows={2}
+                    placeholder="Detalle (opcional)"
+                    className="w-full border border-brand-dark/20 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-main resize-none"
+                  />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="flex gap-1.5">
+                      {PRIORITIES.map((p) => (
+                        <button
+                          key={p.id}
+                          onClick={() => setEditForm({ ...editForm, priority: p.id })}
+                          className={`flex-1 text-[11px] font-medium py-1 rounded-lg border ${editForm.priority === p.id ? p.chip + " ring-1 " + p.ring : "border-brand-dark/15 text-brand-ink/40"}`}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="date"
+                      value={editForm.dueDate}
+                      onChange={(e) => setEditForm({ ...editForm, dueDate: e.target.value })}
+                      className="w-full border border-brand-dark/20 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand-main"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <select
+                      value={editForm.origin}
+                      onChange={(e) => setEditForm({ ...editForm, origin: e.target.value })}
+                      className="w-full border border-brand-dark/20 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand-main"
+                    >
+                      {ORIGINS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    </select>
+                    <input
+                      value={editForm.assignedBy}
+                      onChange={(e) => setEditForm({ ...editForm, assignedBy: e.target.value })}
+                      placeholder="Asignada por"
+                      className="w-full border border-brand-dark/20 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand-main"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button onClick={cancelEdit} className="text-xs text-brand-ink/50 px-2.5 py-1.5 rounded-lg hover:bg-brand-bg">Cancelar</button>
+                    <button onClick={saveEdit} className="text-xs bg-brand-dark hover:bg-brand-dark/90 text-white px-3 py-1.5 rounded-lg font-medium">Guardar cambios</button>
+                  </div>
+                </div>
+              ) : (
               <div className="flex items-start gap-3">
                 <button onClick={() => cycleStatus(t)} className="mt-0.5 shrink-0 text-brand-ink/30 hover:text-brand-dark">
                   <StatusIcon size={20} />
                 </button>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className={`text-sm font-medium text-brand-ink ${t.status === "completada" ? "line-through" : ""}`}>{t.title}</p>
-                    <span className={`text-[11px] px-1.5 py-0.5 rounded-full border flex items-center gap-1 ${pr.chip}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${pr.dot}`} /> {pr.label}
-                    </span>
-                    <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${st.chip}`}>{st.label}</span>
-                    {t.reschedule_count > 0 && (
-                      <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-brand-bg text-brand-ink/60 flex items-center gap-1">
-                        <History size={11} /> Reprogramada {t.reschedule_count}x
+                  <div
+                    onClick={() => openEdit(t)}
+                    className="cursor-pointer rounded-md -m-1 p-1 hover:bg-brand-bg/60 transition-colors"
+                    title="Clic para editar"
+                  >
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className={`text-sm font-medium text-brand-ink ${t.status === "completada" ? "line-through" : ""}`}>{t.title}</p>
+                      <span className={`text-[11px] px-1.5 py-0.5 rounded-full border flex items-center gap-1 ${pr.chip}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${pr.dot}`} /> {pr.label}
                       </span>
-                    )}
-                  </div>
-                  {t.description && <p className="text-xs text-brand-ink/50 mt-1">{t.description}</p>}
-                  <div className="flex items-center gap-3 mt-2 text-[11px] text-brand-ink/40">
-                    <span className="flex items-center gap-1"><OriginIcon size={12} /> {og.label}</span>
-                    {t.assigned_by && <span>De: {t.assigned_by}</span>}
-                    {t.due_date && (
-                      <span className={`flex items-center gap-1 ${overdue ? "text-red-500 font-medium" : ""}`}>
-                        {overdue ? <AlertTriangle size={12} /> : <Clock size={12} />}
-                        {new Date(t.due_date + "T00:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short" })}
-                      </span>
-                    )}
-                    {t.reschedule_reason && (
-                      <span className="italic">Motivo: {t.reschedule_reason}</span>
-                    )}
+                      <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${st.chip}`}>{st.label}</span>
+                      {t.reschedule_count > 0 && (
+                        <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-brand-bg text-brand-ink/60 flex items-center gap-1">
+                          <History size={11} /> Reprogramada {t.reschedule_count}x
+                        </span>
+                      )}
+                    </div>
+                    {t.description && <p className="text-xs text-brand-ink/50 mt-1">{t.description}</p>}
+                    <div className="flex items-center gap-3 mt-2 text-[11px] text-brand-ink/40">
+                      <span className="flex items-center gap-1"><OriginIcon size={12} /> {og.label}</span>
+                      {t.assigned_by && <span>De: {t.assigned_by}</span>}
+                      {t.due_date && (
+                        <span className={`flex items-center gap-1 ${overdue ? "text-red-500 font-medium" : ""}`}>
+                          {overdue ? <AlertTriangle size={12} /> : <Clock size={12} />}
+                          {new Date(t.due_date + "T00:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short" })}
+                        </span>
+                      )}
+                      {t.reschedule_reason && (
+                        <span className="italic">Motivo: {t.reschedule_reason}</span>
+                      )}
+                    </div>
                   </div>
 
                   {t.status !== "completada" && (
@@ -569,6 +682,7 @@ export default function App() {
                   <Trash2 size={16} />
                 </button>
               </div>
+              )}
             </div>
           );
         })}
