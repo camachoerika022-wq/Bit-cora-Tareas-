@@ -252,27 +252,27 @@ export default function App() {
   const isOverdue = (t) => t.due_date && t.status !== "completada" && new Date(t.due_date) < new Date(new Date().toDateString());
 
   if (!loaded) {
-    return <div className="max-w-3xl mx-auto p-8 text-brand-ink/50 text-sm">Cargando bitácora…</div>;
+    return <div className="max-w-3xl mx-auto p-8 text-white/70 text-sm bg-brand-dark min-h-screen">Cargando bitácora…</div>;
   }
 
   return (
-    <div className="max-w-3xl mx-auto p-4 sm:p-6 bg-brand-bg min-h-screen">
+    <div className="max-w-3xl mx-auto p-4 sm:p-6 bg-brand-dark min-h-screen">
       <header className="mb-6">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h1 className="text-xl font-semibold text-brand-ink tracking-tight">Bitácora de tareas</h1>
-            <p className="text-sm text-brand-ink/50 mt-0.5">Seguimiento compartido de lo que asigna tu jefe</p>
+            <h1 className="text-xl font-semibold text-white tracking-tight">Bitácora de tareas</h1>
+            <p className="text-sm text-white/70 mt-0.5">Seguimiento compartido de lo que asigna tu jefe</p>
           </div>
           <div className="flex gap-2 shrink-0">
             <button
               onClick={() => { setShowImport((s) => !s); setShowForm(false); }}
-              className="flex items-center gap-1.5 bg-white border border-brand-dark/30 hover:bg-brand-main/10 text-brand-dark text-sm font-medium px-3 py-2 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 bg-white border border-white/40 hover:bg-brand-bg text-brand-dark text-sm font-medium px-3 py-2 rounded-lg transition-colors"
             >
               <Sparkles size={16} /> Importar de reunión
             </button>
             <button
               onClick={() => { setShowForm((s) => !s); setShowImport(false); }}
-              className="flex items-center gap-1.5 bg-brand-dark hover:bg-brand-dark/90 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 bg-brand-main hover:bg-brand-main/90 text-brand-ink text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
             >
               <Plus size={16} /> Nueva tarea
             </button>
@@ -280,24 +280,24 @@ export default function App() {
         </div>
 
         <div className="grid grid-cols-3 gap-3 mt-4">
-          <div className="bg-white border border-brand-dark/10 rounded-xl p-3">
+          <div className="bg-white shadow-sm rounded-xl p-3">
             <p className="text-xs text-brand-ink/40">Pendientes</p>
             <p className="text-lg font-semibold text-brand-ink">{counts.pendientes}</p>
           </div>
-          <div className="bg-white border border-brand-dark/10 rounded-xl p-3">
+          <div className="bg-white shadow-sm rounded-xl p-3">
             <p className="text-xs text-brand-ink/40">Prioridad alta</p>
             <p className="text-lg font-semibold text-red-600">{counts.altas}</p>
           </div>
-          <div className="bg-white border border-brand-dark/10 rounded-xl p-3">
+          <div className="bg-white shadow-sm rounded-xl p-3">
             <p className="text-xs text-brand-ink/40">Vencidas</p>
             <p className="text-lg font-semibold text-amber-600">{counts.vencidas}</p>
           </div>
         </div>
-        {loadError && <p className="text-xs text-red-500 mt-2">{loadError}</p>}
+        {loadError && <p className="text-xs bg-white/95 text-red-600 px-2.5 py-1.5 rounded-lg mt-2 inline-block">{loadError}</p>}
       </header>
 
       {showImport && (
-        <div className="bg-white border border-brand-dark/10 rounded-xl p-4 mb-6">
+        <div className="bg-white shadow-sm rounded-xl p-4 mb-6">
           {!candidates ? (
             <div className="space-y-3">
               <div>
@@ -380,7 +380,7 @@ export default function App() {
       )}
 
       {showForm && (
-        <div className="bg-white border border-brand-dark/10 rounded-xl p-4 mb-6">
+        <div className="bg-white shadow-sm rounded-xl p-4 mb-6">
           <div className="space-y-3">
             <div>
               <label className="text-xs font-medium text-brand-ink/60">Título de la tarea</label>
@@ -460,21 +460,21 @@ export default function App() {
       )}
 
       <div className="flex items-center gap-2 mb-3 text-xs">
-        <Filter size={14} className="text-brand-ink/40" />
-        <select value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)} className="border border-brand-dark/20 rounded-lg px-2 py-1 bg-white text-brand-ink/70">
+        <Filter size={14} className="text-white/60" />
+        <select value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)} className="border border-white/30 rounded-lg px-2 py-1 bg-white text-brand-ink/70">
           <option value="todas">Toda prioridad</option>
           {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
         </select>
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="border border-brand-dark/20 rounded-lg px-2 py-1 bg-white text-brand-ink/70">
+        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="border border-white/30 rounded-lg px-2 py-1 bg-white text-brand-ink/70">
           <option value="todas">Todo estado</option>
           {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
-        <span className="text-brand-ink/40 ml-auto">{filtered.length} tarea{filtered.length !== 1 ? "s" : ""}</span>
+        <span className="text-white/60 ml-auto">{filtered.length} tarea{filtered.length !== 1 ? "s" : ""}</span>
       </div>
 
       <div className="space-y-2">
         {filtered.length === 0 && (
-          <div className="text-center py-14 text-brand-ink/40 text-sm bg-white border border-dashed border-brand-dark/15 rounded-xl">
+          <div className="text-center py-14 text-brand-ink/40 text-sm bg-white rounded-xl">
             No hay tareas todavía. Agrega la primera con "Nueva tarea".
           </div>
         )}
@@ -487,7 +487,7 @@ export default function App() {
           const overdue = isOverdue(t);
           const isReschedulingThis = rescheduleOpenId === t.id;
           return (
-            <div key={t.id} className={`bg-white border rounded-xl p-3.5 ${t.status === "completada" ? "border-brand-dark/5 opacity-60" : "border-brand-dark/10"}`}>
+            <div key={t.id} className={`bg-white shadow-sm rounded-xl p-3.5 ${t.status === "completada" ? "opacity-60" : ""}`}>
               <div className="flex items-start gap-3">
                 <button onClick={() => cycleStatus(t)} className="mt-0.5 shrink-0 text-brand-ink/30 hover:text-brand-dark">
                   <StatusIcon size={20} />
